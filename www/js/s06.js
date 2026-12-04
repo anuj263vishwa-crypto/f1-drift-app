@@ -56,7 +56,7 @@
       mark(a, w, h); return { a: T(ca), n: nrmTex(e, w, h, 2), r: T(cr) }
     }
     const rt = mkTex(256, 512, (g, w, h) => {
-      asphalt(g, w, h); g.fillStyle = "#6b5d45"; g.fillRect(0, 0, 14, h); g.fillRect(w - 14, 0, 14, h);
+      asphalt(g, w, h); g.fillStyle = "#3a3a3e"; g.fillRect(0, 0, 14, h); g.fillRect(w - 14, 0, 14, h);
       const gr = g.createLinearGradient(14, 0, w - 14, 0);[[.14, 0], [.24, .22], [.34, 0], [.66, 0], [.76, .22], [.86, 0]].forEach(([a, b]) => gr.addColorStop(a, "rgba(0,0,0," + b + ")")); g.fillStyle = gr; g.fillRect(14, 0, w - 28, h);
       g.fillStyle = "#e8e6df"; g.fillRect(24, 0, 4, h); g.fillRect(w - 28, 0, 4, h); g.fillRect(w / 2 - 2, 0, 4, h * .45)
     }); rt.repeat.set(1, 250);

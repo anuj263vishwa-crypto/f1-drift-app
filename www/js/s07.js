@@ -93,7 +93,7 @@ function buildWorld() {
   const defs = [
     { id: "hwN", t: "a", hw: 10, pts: [[0, -800], [0, -1000], [0, -1200], [0, -1300], [0, -1420], [0, -1520], [0, -1600], [0, -1860], [0, -1990], [-90, -2100], [-230, -2170], [-380, -2090], [-300, -1990], [-200, -1950]], fl: { 3: 'B', 6: 'T' } },
     { id: "hwE", t: "a", hw: 10, pts: [[800, 0], [1000, -60], [1200, -190], [1380, -380], [1480, -560], [1560, -700], [1585, -740], [1600, -870], ...SWB], fl: { 6: 'B' }, endY: HL.h, gr: .085 },
-    { id: "trail", t: "d", hw: 3.6, pts: [[0, 800], [0, 1000], [40, 1180], [-30, 1380], [-210, 1560], [-420, 1620], [-640, 1700], [-640, 1980], [-420, 2160], [-130, 2160], [150, 2200], [300, 2235]], fl: {} },
+    { id: "trail", t: "a", hw: 6.5, pts: [[0, 800], [0, 1000], [40, 1180], [-30, 1380], [-210, 1560], [-420, 1620], [-640, 1700], [-640, 1980], [-420, 2160], [-130, 2160], [150, 2200], [300, 2235]], fl: {} },
     { id: "coast", t: "a", hw: 9, pts: [[800, 800], [1000, 900], [1230, 980], [1450, 1130], [1660, 1260], [1900, 1350], [2110, 1440]], fl: {} }
   ];
   for (const d of defs) {
@@ -246,8 +246,8 @@ const LAMPS = [];
 { const E = ROADS[1]; let st = -1; E.pts.forEach((p, i) => { if (st < 0 && Math.hypot(p.x - HL.x, p.z - HL.z) < 480) st = i }); E.pts.forEach((p, i) => { if (st >= 0 && i >= st - 2) p.g = 1 }); }
 for (const R of ROADS) {
   const pts = R.pts, n = pts.length, hw = R.hw, mat = R.t == "d" ? dirtM : roadM, vs = R.t == "d" ? 8 : 32;
-  ribbon(pts, 0, n - 1, -hw, hw, .07, mat, vs);
-  if (R.t != "d") { ribbon(pts, 0, n - 1, hw, hw + 1.6, .02, dirtM, 8); ribbon(pts, 0, n - 1, -hw - 1.6, -hw, .02, dirtM, 8) }
+  ribbon(pts, 0, n - 1, -hw, hw, .02, mat, vs);
+  /* no dirt shoulders any more: roads end cleanly at the grass */
   for (const [a, b] of runs(pts, "B")) {
     const i0 = Math.max(0, a - 1), i1 = Math.min(n - 1, b + 1);
     for (const s of [-1, 1]) { vstrip(pts, i0, i1, s * (hw + .4), -1.5, .05, concM, 6, true); vstrip(pts, i0, i1, s * (hw + .3), .05, 1.15, railM, 3, true) }
@@ -397,8 +397,8 @@ window.cellObj = function (ix, iz) {
     if (dc < 860) {
       const zn = hs(Math.floor(ix / 12), Math.floor(iz / 12), 11), h = hs(ix, iz, 1), pT = zn < .4 ? .8 : zn > .82 ? .22 : .3, pB = zn > .82 ? .4 : zn < .4 ? 0 : .03;
       if (h < pT + pB) {
-        const t = h < pT ? 0 : 1, s = .7 + hs(ix, iz, 4) * .8;
-        if (rd(x) > (t ? 32 : 14) && rd(z) > (t ? 32 : 14) && !(rd(x) < 40 && rd(z) < 40) && (!t || dc < 800)) {
+        const t = h < pT ? 0 : 1, s = .7 + hs(ix, iz, 4) * .8, rmin = t ? 32 : (hs(ix, iz, 13) > .72 ? 34 : 18);   /* rocks (c>.72) stay well away from the streets */
+        if (rd(x) > rmin && rd(z) > rmin && !(rd(x) < 40 && rd(z) < 40) && (!t || dc < 800)) {
           o = { x, z, t, s, r: t ? 0 : .9 * s, k: hs(ix, iz, 12) > .5 ? 1 : 0, c: hs(ix, iz, 13), ry: hs(ix, iz, 8) * 6.28 };
           if (t) { o.sx = 10 + hs(ix, iz, 5) * 14; o.sz = 10 + hs(ix, iz, 6) * 14; o.sy = 9 + hs(ix, iz, 7) * (zn > .82 ? 60 : 25); o.r = Math.hypot(o.sx, o.sz) * .4 }
         }
@@ -418,8 +418,8 @@ function vegUpdate(dt, force) {
     vfx = fx; vfz = fz; let a = 0, b = 0;
     for (let i = -__Q.vr; i <= __Q.vr; i++)for (let j = -__Q.vr; j <= __Q.vr; j++) {
       const ci = fx + i, cj = fz + j, h = hs(ci, cj, 41); if (h > __Q.vd) continue; const x = ci * 6 + hs(ci, cj, 42) * 6, z = cj * 6 + hs(ci, cj, 43) * 6, gh = WH(x, z);
-      if (gh < SEA + 3 || gh > 150) continue; const cit = inCity(x, z); if (cit && (rd(x) < 17 || rd(z) < 17)) continue;
-      if (!cit) { const r = nearRoad(x, z, 12); if (r && Math.abs(r.off) < r.hw + 2.5) continue; if (inWater(x, z)) continue }
+      if (gh < SEA + 3 || gh > 150) continue; const cit = inCity(x, z); if (cit && (rd(x) < 26 || rd(z) < 26)) continue;
+      if (!cit) { const r = nearRoad(x, z, 12); if (r && Math.abs(r.off) < r.hw + 9) continue; if (inWater(x, z)) continue }
       dm.position.set(x, gh, z); dm.rotation.set(0, hs(ci, cj, 44) * 6.28, 0);
       if (h < .2 && a < FLN) { dm.scale.setScalar(.6 + hs(ci, cj, 45) * .7); dm.updateMatrix(); flw.setMatrixAt(a, dm.matrix); col.setHSL(HU[Math.floor(hs(ci, cj, 46) * 6)], .8, .6); flw.setColorAt(a++, col) }
       else if (h >= .2 && b < FLN) { dm.scale.set(.8 + hs(ci, cj, 47), .7 + hs(ci, cj, 45) * .9, .8 + hs(ci, cj, 47)); dm.updateMatrix(); tuft.setMatrixAt(b, dm.matrix); col.setHSL(.2 + hs(ci, cj, 48) * .1, .5, .26 + hs(ci, cj, 49) * .1); tuft.setColorAt(b++, col) }
