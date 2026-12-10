@@ -347,7 +347,7 @@ window.WH = WH; window.TrY = function (x, z) { return mode == "open" ? WH(x, z) 
 window.surfF = function () {
   const o = { g: 1, r: 0, w: 0 }; if (mode != "open") return o;
   if (inWater(P.x, P.z) && !(P.hz !== undefined && P.hz - WH(P.x, P.z) > 1.6)) { o.g = .45; o.w = 1; return o }
-  if (inCity(P.x, P.z)) { if (rd(P.x) > 14 && rd(P.z) > 14 && !inFil(P.x, P.z)) { o.g = .8; o.r = .7 } return o }
+  if (inCity(P.x, P.z)) { if (cdx(P.x, P.z) > 13.5 && cdz(P.x, P.z) > 13.5) { o.g = .8; o.r = .7 } return o }
   const r = nearRoad(P.x, P.z, 14); if (r && Math.abs(r.off) < r.hw + 1.2) { if (ROADS[r.ri].t == "d") { o.g = .88; o.r = .25 } return o }
   const h = WH(P.x, P.z); if (h < SEA + 6) { o.g = .72; o.r = 1.4; return o }
   if (h > 130) { o.g = .85; o.r = .9; return o }
@@ -398,7 +398,7 @@ window.cellObj = function (ix, iz) {
       const zn = hs(Math.floor(ix / 12), Math.floor(iz / 12), 11), h = hs(ix, iz, 1), pT = zn < .4 ? .8 : zn > .82 ? .22 : .3, pB = zn > .82 ? .4 : zn < .4 ? 0 : .03;
       if (h < pT + pB) {
         const t = h < pT ? 0 : 1, s = .7 + hs(ix, iz, 4) * .8, rmin = t ? 32 : (hs(ix, iz, 13) > .72 ? 34 : 18);   /* rocks (c>.72) stay well away from the streets */
-        if (rd(x) > rmin && rd(z) > rmin && !(rd(x) < 40 && rd(z) < 40) && (!t || dc < 800)) {
+        if (cdx(x, z) > rmin && cdz(x, z) > rmin && !(cdx(x, z) < 40 && cdz(x, z) < 40) && (!t || dc < 800)) {
           o = { x, z, t, s, r: t ? 0 : .9 * s, k: hs(ix, iz, 12) > .5 ? 1 : 0, c: hs(ix, iz, 13), ry: hs(ix, iz, 8) * 6.28 };
           if (t) { o.sx = 10 + hs(ix, iz, 5) * 14; o.sz = 10 + hs(ix, iz, 6) * 14; o.sy = 9 + hs(ix, iz, 7) * (zn > .82 ? 60 : 25); o.r = Math.hypot(o.sx, o.sz) * .4 }
         }
@@ -418,7 +418,7 @@ function vegUpdate(dt, force) {
     vfx = fx; vfz = fz; let a = 0, b = 0;
     for (let i = -__Q.vr; i <= __Q.vr; i++)for (let j = -__Q.vr; j <= __Q.vr; j++) {
       const ci = fx + i, cj = fz + j, h = hs(ci, cj, 41); if (h > __Q.vd) continue; const x = ci * 6 + hs(ci, cj, 42) * 6, z = cj * 6 + hs(ci, cj, 43) * 6, gh = WH(x, z);
-      if (gh < SEA + 3 || gh > 150) continue; const cit = inCity(x, z); if (cit && (rd(x) < 26 || rd(z) < 26)) continue;
+      if (gh < SEA + 3 || gh > 150) continue; const cit = inCity(x, z); if (cit && (cdx(x, z) < 26 || cdz(x, z) < 26)) continue;
       if (!cit) { const r = nearRoad(x, z, 12); if (r && Math.abs(r.off) < r.hw + 9) continue; if (inWater(x, z)) continue }
       dm.position.set(x, gh, z); dm.rotation.set(0, hs(ci, cj, 44) * 6.28, 0);
       if (h < .2 && a < FLN) { dm.scale.setScalar(.6 + hs(ci, cj, 45) * .7); dm.updateMatrix(); flw.setMatrixAt(a, dm.matrix); col.setHSL(HU[Math.floor(hs(ci, cj, 46) * 6)], .8, .6); flw.setColorAt(a++, col) }

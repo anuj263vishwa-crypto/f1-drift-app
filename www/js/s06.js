@@ -404,6 +404,28 @@
       }
       sparkE.update(dt); dustE.update(dt)
     }
+    let CITYF = [];
+    function cityFurn() {
+      const x0 = Math.round(P.x / 20) * 20, z0 = Math.round(P.z / 20) * 20, key = x0 + "," + z0; if (key == opk) return; opk = key; CITYF.length = 0; let n = 0, q = 0; const cap = Math.min(op.instanceMatrix.count, lp.instanceMatrix.count);
+      const put = (M, i, x, z, th) => { dm.position.set(x, 0, z); dm.scale.setScalar(1); dm.rotation.set(0, th, 0); dm.updateMatrix(); M.setMatrixAt(i, dm.matrix) }, x6 = Math.round(P.x / 60) * 60, z6 = Math.round(P.z / 60) * 60;
+      let kn = 0, mn = 0, bd = 1e9; for (let k = -1; k <= 1; k++) { const d = Math.abs(P.x - cfx(k, P.z)); if (d < bd) { bd = d; kn = k } } bd = 1e9; for (let m = -1; m <= 1; m++) { const d = Math.abs(P.z - cfz(m, P.x)); if (d < bd) { bd = d; mn = m } }
+      const ns = (z, s, off) => { const d = (cfx(kn, z + 1) - cfx(kn, z - 1)) / 2, l = Math.sqrt(1 + d * d), nx = 1 / l, nz = -d / l; return [cfx(kn, z) + s * off * nx, z + s * off * nz, nx, nz] };
+      const ew = (x, s, off) => { const d = (cfz(mn, x + 1) - cfz(mn, x - 1)) / 2, l = Math.sqrt(1 + d * d), nx = -d / l, nz = 1 / l; return [x + s * off * nx, cfz(mn, x) + s * off * nz, nx, nz] };
+      const post = (px, pz) => { if (n < cap && !BRK.has(bk("o", px, pz))) { put(op, n++, px, pz, 0); CITYF.push({ t: "o", x: px, z: pz, th: 0 }) } };
+      const lamp = (px, pz, nx, nz, s) => { if (q < cap && !BRK.has(bk("l", px, pz))) { const th = Math.atan2(s * nz, -s * nx); put(lp, q++, px, pz, th); CITYF.push({ t: "l", x: px, z: pz, th }) } };
+      for (let s = -1; s <= 1; s += 2) {
+        for (let i = -30; i <= 30; i++) {
+          const z = z0 + i * 20; if (Math.abs(z) < 825) { const [px, pz] = ns(z, s, 11.9); if (cdz(px, pz) > 15) post(px, pz) }
+          const x = x0 + i * 20; if (Math.abs(x) < 825) { const [px, pz] = ew(x, s, 11.9); if (cdx(px, pz) > 15) post(px, pz) }
+        }
+        for (let i = -8; i <= 8; i++) {
+          const z = z6 + i * 60; if (Math.abs(z) < 825) { const [px, pz, nx, nz] = ns(z, s, 13.5); if (cdz(px, pz) > 15) lamp(px, pz, nx, nz, s) }
+          const x = x6 + i * 60; if (Math.abs(x) < 825) { const [px, pz, nx, nz] = ew(x, s, 13.5); if (cdx(px, pz) > 15) lamp(px, pz, nx, nz, s) }
+        }
+      }
+      op.count = n; lp.count = q; op.instanceMatrix.needsUpdate = lp.instanceMatrix.needsUpdate = true
+    }
+    function cityHits() { for (const f of CITYF) if (Math.abs(P.x - f.x) < 6 && Math.abs(P.z - f.z) < 6) hitBrk(f.t, f.x, f.z, .2, f.th) }
     function opPosts() {
       const kx = Math.round(P.x / 800) * 800, kz = Math.round(P.z / 800) * 800, x0 = Math.round(P.x / 20) * 20, z0 = Math.round(P.z / 20) * 20, key = [kx, kz, x0, z0].join(); if (key == opk) return; opExtra(kx, kz); opk = key; let n = 0, q = 0;
       const put = (M, i, x, z, th) => { dm.position.set(x, 0, z); dm.scale.setScalar(1); dm.rotation.set(0, th, 0); dm.updateMatrix(); M.setMatrixAt(i, dm.matrix) }, x6 = Math.round(P.x / 60) * 60, z6 = Math.round(P.z / 60) * 60;
@@ -1167,13 +1189,33 @@ vec4 stkS(){
     /* ---------- obstacles ---------- */
     const memo = new Map(); let mode = "show", menuOn = true;
     const hs = (a, b, c) => { const h = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453; return h - Math.floor(h) };
+    /* ===== curved city streets: street k / m is a meander that is straight again at the city edge (where the highways attach) and through the underpass ===== */
+    const CITY_NS = [{ A: 58, L: 640, P: .7 }, { A: 50, L: 760, P: 0 }, { A: 58, L: 700, P: 4 }], CITY_EW = [{ A: 52, L: 700, P: 1.3 }, { A: 50, L: 620, P: 0 }, { A: 56, L: 740, P: 5.1 }];
+    const cSm = (a, b, x) => { const q = Math.max(0, Math.min(1, (x - a) / (b - a))); return q * q * (3 - 2 * q) }, cTap = u => 1 - cSm(640, 820, Math.abs(u));
+    function cfx(k, z) { const c = CITY_NS[k + 1]; let a = c.A * cTap(z); if (k == 0) a *= 1 - cSm(-700, -640, z) * (1 - cSm(-260, -200, z)); return 800 * k + a * Math.sin(6.2832 * z / c.L + c.P) }
+    function cfz(m, x) { const c = CITY_EW[m + 1]; return 800 * m + c.A * cTap(x) * Math.sin(6.2832 * x / c.L + c.P) }
+    function cdx(x, z) { let b = 1e9; for (let k = -1; k <= 1; k++) { const d = (cfx(k, z + 1) - cfx(k, z - 1)) / 2, v = Math.abs(x - cfx(k, z)) / Math.sqrt(1 + d * d); if (v < b) b = v } return b }
+    function cdz(x, z) { let b = 1e9; for (let m = -1; m <= 1; m++) { const d = (cfz(m, x + 1) - cfz(m, x - 1)) / 2, v = Math.abs(z - cfz(m, x)) / Math.sqrt(1 + d * d); if (v < b) b = v } return b }
+    const cityRoads = new THREE.Group(); world.add(cityRoads); cityRoads.visible = false;
+    (function () {
+      const mk = (pf, mat) => {
+        const pos = [], uv = [], idx = []; let s_ = 0, prev = null;
+        for (let t_ = -830; t_ <= 830.01; t_ += 6) { const c = pf(t_), c2 = pf(t_ + 1), tx = c2[0] - c[0], tz = c2[1] - c[1], l = Math.hypot(tx, tz) || 1, nx = tz / l, nz = -tx / l; if (prev) s_ += Math.hypot(c[0] - prev[0], c[1] - prev[1]); prev = c;
+          pos.push(c[0] - nx * 11, 0, c[1] - nz * 11, c[0] + nx * 11, 0, c[1] + nz * 11); uv.push(0, s_ / 6000, 1, s_ / 6000) }
+        for (let i = 0; i + 1 < pos.length / 6; i++) { const a = i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3) }
+        const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute("normal", new THREE.Float32BufferAttribute(pos.map((v, i) => i % 3 == 1 ? 1 : 0), 3)); g.setIndex(idx);
+        const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.receiveShadow = true; cityRoads.add(m)
+      };
+      for (let k = -1; k <= 1; k++) mk(z => [cfx(k, z), z], rmA);
+      for (let m = -1; m <= 1; m++) mk(x => [x, cfz(m, x)], rmB)
+    })();
     const rd = x => Math.abs(((x + 400) % 800 + 800) % 800 - 400);
     function cellObj(ix, iz) {
       const key = ix + "," + iz; if (memo.has(key)) return memo.get(key); let o = null;
       const zn = hs(Math.floor(ix / 12), Math.floor(iz / 12), 11), h = hs(ix, iz, 1), pT = mode == "nature" ? (zn < .3 ? .2 : .82) : zn < .4 ? .8 : zn > .82 ? .22 : .3, pB = mode == "nature" ? 0 : zn > .82 ? .4 : zn < .4 ? 0 : .03;
       if (h < pT + pB) {
         const x = ix * CS + hs(ix, iz, 2) * CS * .9, z = iz * CS + hs(ix, iz, 3) * CS * .9, t = mode == "nature" ? 0 : h < pT ? 0 : 1, s = mode == "nature" ? 1 + hs(ix, iz, 4) * 1.1 : .7 + hs(ix, iz, 4) * .8; let ok = true;
-        if (mode == "nature") ok = natOk(x, z); else if (mode == "open") ok = rd(x) > (t ? 32 : 14) && rd(z) > (t ? 32 : 14) && !(rd(x) < 40 && rd(z) < 40);
+        if (mode == "nature") ok = natOk(x, z); else if (mode == "open") ok = cdx(x, z) > (t ? 32 : 14) && cdz(x, z) > (t ? 32 : 14) && !(cdx(x, z) < 40 && cdz(x, z) < 40);
         else if (mode == "race" || mode == "ghost") { const m = t ? 80 : 46; for (let i = 0; i < N; i++) { const dx = x - SP[i].x, dz = z - SP[i].z; if (dx * dx + dz * dz < m * m) { ok = false; break } } }
         if (ok) { o = { x, z, t, s, r: t ? 0 : .9 * s, k: hs(ix, iz, 12) > .5 ? 1 : 0, c: hs(ix, iz, 13), ry: hs(ix, iz, 8) * 6.28 }; if (t) { o.sx = 10 + hs(ix, iz, 5) * 14; o.sz = 10 + hs(ix, iz, 6) * 14; o.sy = 9 + hs(ix, iz, 7) * (zn > .82 ? 60 : 25); o.r = Math.hypot(o.sx, o.sz) * .4 } }
       }
@@ -1228,7 +1270,7 @@ vec4 stkS(){
     function near(x, z, last, win) { let bj = 0, bd = 1e18; for (let j = -win; j <= win; j++) { const k = (last + j + N) % N, dx = x - SP[k].x, dz = z - SP[k].z, d = dx * dx + dz * dz; if (d < bd) { bd = d; bj = j } } return [bj, Math.sqrt(bd)] }
     function go(m) {
       mode = m; memo.clear(); lcx = 1e9;
-      world.visible = m != "show"; studio.visible = m == "show"; roads.forEach(r => r.visible = m == "open"); op.visible = lp.visible = flI.visible = sgB.visible = sgP.visible = brkG.visible = m == "open"; oek = ""; opk = ""; trackG.visible = m == "race" || m == "ghost"; if (ghostG) ghostG.visible = m == "ghost" && !!ghostData; ais.forEach(a => a.g.visible = m == "race"); natG.visible = m == "nature"; natAtmo(m);
+      world.visible = m != "show"; studio.visible = m == "show"; roads.forEach(r => r.visible = false); cityRoads.visible = m == "open"; op.visible = lp.visible = flI.visible = sgB.visible = sgP.visible = brkG.visible = m == "open"; oek = ""; opk = ""; trackG.visible = m == "race" || m == "ghost"; if (ghostG) ghostG.visible = m == "ghost" && !!ghostData; ais.forEach(a => a.g.visible = m == "race"); natG.visible = m == "nature"; natAtmo(m);
       const bg = m == "show" ? 0x0b0d12 : m == "nature" ? 0xbcd8d2 : 0xbdd4eb; S.background.setHex(bg); S.fog.color.setHex(bg); S.fog.near = m == "show" ? 1e5 : m == "nature" ? 70 : 120; S.fog.far = m == "show" ? 2e5 : m == "nature" ? 640 : 850;
       document.body.dataset.mode = m; $("spd").style.display = m == "show" ? "none" : ""; $("race").style.display = $("map").style.display = (m == "race" || m == "ghost") ? "" : "none"; $("lb").style.display = m == "race" ? "" : "none"; $("ba").style.display = m == "show" ? "" : "none";
       $("hint").textContent = m == "show" ? "Drag: orbit — top, bottom, left, right, every angle · Scroll/pinch: zoom · V: reset · C: car · G: garage" : "W/↑ gas · S/↓ brake/reverse · A/D steer · E/Q gear up/down · Space handbrake · Drag: look around the car · F: driver-seat view · V: reset cam · C: car · R: restart · G: garage · M: mute · Esc: menu";
@@ -1250,7 +1292,7 @@ vec4 stkS(){
     function surfF() {
       const o = { g: 1, r: 0, w: 0 };
       if (mode == "nature") { if (nearPond(P.x, P.z, 0, 1)) { o.g = .45; o.w = 1 } else if (nearPond(P.x, P.z, 0, 1.22)) { o.g = .85; o.r = .5 } else if (Math.abs(P.x - pX(P.z)) < 5.5) { o.g = .95; o.r = .1 } else { o.g = .8; o.r = .6 } }
-      else if (mode == "open" && rd(P.x) > 14 && rd(P.z) > 14 && !inFil(P.x, P.z)) { o.g = .8; o.r = .7 } return o
+      else if (mode == "open" && cdx(P.x, P.z) > 13.5 && cdz(P.x, P.z) > 13.5) { o.g = .8; o.r = .7 } return o
     }
     /* soft foliage: true if the car body overlaps a circle (no impulse - the car just pushes through) */
     function circIn(ox, oz, rr) { const ch = Math.sin(P.h), cs = Math.cos(P.h), dx = ox - P.x, dz = oz - P.z, lf = dx * ch + dz * cs, lr = dx * cs - dz * ch; return Math.hypot(lf - Math.max(-CHL, Math.min(CHL, lf)), lr - Math.max(-CHW, Math.min(CHW, lr))) < rr }
@@ -1293,7 +1335,8 @@ vec4 stkS(){
           else if (o.c < .55 && circIn(bx, bz, 1.0 * s)) { const q = Math.exp(-2.2 * dt); P.vx *= q; P.vz *= q }
         }
       }
-      if (mode == "open" && Math.max(Math.abs(P.x), Math.abs(P.z)) < 830) {
+      if (mode == "open") cityHits();
+      if (false) {
         const kx = Math.round(P.x / 800) * 800, kz = Math.round(P.z / 800) * 800, z20 = Math.round(P.z / 20) * 20, x20 = Math.round(P.x / 20) * 20, z60 = Math.round(P.z / 60) * 60, x60 = Math.round(P.x / 60) * 60;
         for (const [jx, jz] of JDIR) for (const d of [150, 70]) { const sx = kx - jx * d - jz * 13, sz = kz - jz * d + jx * 13; if (Math.abs(P.x - sx) < 6 && Math.abs(P.z - sz) < 6) hitBrk("s", sx, sz, .2, Math.atan2(-jx, -jz)) }
         for (const s of [-1, 1]) {
@@ -1585,7 +1628,7 @@ vec4 stkS(){
       else if (!menuOn && !gOn) { try { { const ns = Math.hypot(P.vx, P.vz) > 55 ? 3 : 1; for (let i = 0; i < ns; i++)physics(dt / ns) } if (mode == "race" || mode == "ghost") raceStep(dt) } catch (e) { __showErr(e) } }
       if (mode != "show") {
         ground.position.set(Math.round(P.x / 16) * 16, 0, Math.round(P.z / 16) * 16); mount.position.set(P.x, 0, P.z);
-        roads.forEach(r => { const u = r.userData; if (u.ax == "z") r.position.set(Math.round(P.x / 800) * 800 + u.k * 800, 0, Math.round(P.z / 24) * 24); else r.position.set(Math.round(P.x / 24) * 24, 0, Math.round(P.z / 800) * 800 + u.k * 800) }); try { scatter(); if (mode == "open") opPosts(); if (mode == "nature") natUpdate(dt) } catch (e) { __showErr(e) }
+        roads.forEach(r => { const u = r.userData; if (u.ax == "z") r.position.set(Math.round(P.x / 800) * 800 + u.k * 800, 0, Math.round(P.z / 24) * 24); else r.position.set(Math.round(P.x / 24) * 24, 0, Math.round(P.z / 800) * 800 + u.k * 800) }); try { scatter(); if (mode == "open") cityFurn(); if (mode == "nature") natUpdate(dt) } catch (e) { __showErr(e) }
       }
       uT.value = T; boostFx(dt); clouds.rotation.y = T * .004; fxUpdate(dt); dvSteer(); cam(dt); { const tx = Math.round(P.x / 2) * 2, tz = Math.round(P.z / 2) * 2; sun.target.position.set(tx, P.ey, tz); sun.position.set(tx + SUN.x * 400, SUN.y * 400, tz + SUN.z * 400) } sky.position.copy(C.position); clouds.position.set(C.position.x, 0, C.position.z); hud(); drawFx(mode == "show" || menuOn || gOn ? 0 : Math.min(1, Math.hypot(P.vx, P.vz) / VCAP)); RAINFX(dt); ENVFX(dt); __look(dt)
     }
