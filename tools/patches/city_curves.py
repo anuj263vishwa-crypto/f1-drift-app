@@ -5,7 +5,7 @@ s=open(p6,encoding='utf-8').read(); t=open(p7,encoding='utf-8').read()
 def rep(txt,o,n,cnt=1):
     assert txt.count(o)==cnt,(o[:90],txt.count(o)); return txt.replace(o,n)
 HELP='''    /* ===== curved city streets: street k / m is a meander that is straight again at the city edge (where the highways attach) and through the underpass ===== */
-    const CITY_NS = [{ A: 58, L: 640, P: .7 }, { A: 50, L: 760, P: 0 }, { A: 58, L: 700, P: 4 }], CITY_EW = [{ A: 52, L: 700, P: 1.3 }, { A: 50, L: 620, P: 0 }, { A: 56, L: 740, P: 5.1 }];
+    const CITY_NS = [{ A: 84, L: 600, P: .7 }, { A: 72, L: 700, P: 0 }, { A: 84, L: 640, P: 4 }], CITY_EW = [{ A: 76, L: 640, P: 1.3 }, { A: 72, L: 580, P: 0 }, { A: 80, L: 680, P: 5.1 }];
     const cSm = (a, b, x) => { const q = Math.max(0, Math.min(1, (x - a) / (b - a))); return q * q * (3 - 2 * q) }, cTap = u => 1 - cSm(640, 820, Math.abs(u));
     function cfx(k, z) { const c = CITY_NS[k + 1]; let a = c.A * cTap(z); if (k == 0) a *= 1 - cSm(-700, -640, z) * (1 - cSm(-260, -200, z)); return 800 * k + a * Math.sin(6.2832 * z / c.L + c.P) }
     function cfz(m, x) { const c = CITY_EW[m + 1]; return 800 * m + c.A * cTap(x) * Math.sin(6.2832 * x / c.L + c.P) }
